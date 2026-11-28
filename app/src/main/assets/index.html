@@ -3,49 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#12152a">
+<meta name="theme-color" content="#cfeaff">
 <title>BOLABERINTO</title>
 <style>
-:root{--bg:#12152a;--panel:#1d2244;--ink:#eef0ff;--muted:#8d93bd;--gold:#f6c34a;--ok:#3ddc97;--bad:#ff5d6c}
+:root{--ink:#2b2340;--muted:#6b6385;--orange:#ff8a1f;--ok:#2fcf7f;--bad:#ff4d6d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#12152a;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-body{background:radial-gradient(120% 70% at 50% 0%,#262d5c 0%,#12152a 65%)}
+html,body{margin:0;height:100%;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{background:#cfeaff;transition:background .6s}
 #app{display:flex;flex-direction:column;gap:10px;height:100%;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 14px);max-width:600px;margin:0 auto}
 header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-h1{font-size:clamp(15px,4.6vw,21px);letter-spacing:.1em;margin:0;font-weight:900;background:linear-gradient(180deg,#ffe08a,#f2a93b);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+h1{font-size:clamp(17px,5.2vw,24px);letter-spacing:.04em;margin:0;font-weight:900;white-space:nowrap;color:#fff;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink)}
+h1 span{color:var(--orange)}
 .stats{display:flex;gap:6px}
-.chip{background:var(--panel);border-radius:10px;padding:5px 7px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:center;min-width:46px}
-.chip small{font-size:11px;color:var(--gold);font-weight:700}
-.chip b{display:block;color:var(--ink);font-size:17px;letter-spacing:0}
+.chip{background:#fff;border-radius:14px;padding:5px 9px;font-size:10px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:center;min-width:48px;box-shadow:0 3px 0 rgba(43,35,64,.15)}
+.chip small{font-size:11px;color:var(--orange);font-weight:900}
+.chip b{display:block;color:var(--ink);font-size:18px;letter-spacing:0;white-space:nowrap}
 #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
 canvas{display:block;touch-action:none}
 footer{display:flex;gap:8px}
-.btn{border:0;border-radius:14px;background:var(--panel);color:var(--ink);font-weight:800;font-size:20px;min-width:56px;min-height:60px;font-family:inherit;cursor:pointer}
-.btn:active{transform:translateY(2px)}
-#roll{flex:1;font-size:21px;letter-spacing:.12em;background:linear-gradient(180deg,#ffd166,#f29e2e);color:#3a2200;box-shadow:0 5px 0 #a8661a}
-#roll.ready{background:linear-gradient(180deg,#7af3bd,#2fbf7f);color:#06331f;box-shadow:0 5px 0 #1d7d52;animation:pulse 1s ease-in-out infinite}
-#roll:disabled{filter:grayscale(.6) brightness(.7)}
-@keyframes pulse{50%{transform:scale(1.035)}}
-.overlay{position:fixed;inset:0;background:rgba(8,10,25,.75);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
+.btn{border:0;border-radius:20px;background:#fff;color:var(--ink);font-weight:900;font-size:22px;min-width:58px;min-height:62px;font-family:inherit;cursor:pointer;box-shadow:0 5px 0 rgba(43,35,64,.18)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(43,35,64,.18)}
+#roll{flex:1;font-size:23px;letter-spacing:.08em;background:linear-gradient(180deg,#ffb04d,#ff7a00);color:#fff;text-shadow:0 2px 0 rgba(120,40,0,.35);box-shadow:0 6px 0 #c25400}
+#roll.ready{background:linear-gradient(180deg,#5ef0a0,#1fbf6a);box-shadow:0 6px 0 #138a4b;animation:pulse .9s ease-in-out infinite}
+#roll:disabled{filter:grayscale(.5) brightness(.85)}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.overlay{position:fixed;inset:0;background:rgba(43,35,64,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:20px}
 .overlay.show{display:flex}
-.card{background:#1f2548;border-radius:22px;padding:26px 22px 20px;width:min(88vw,370px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.card h2{margin:0 0 4px;font-size:26px}
-.stars{font-size:46px;letter-spacing:6px;margin:6px 0;color:var(--gold)}
-.stars .off{opacity:.18;color:#fff}
+.card{background:#fff;border-radius:28px;padding:26px 22px 20px;width:min(88vw,370px);text-align:center;box-shadow:0 10px 0 rgba(43,35,64,.2)}
+.card h2{margin:0 0 4px;font-size:28px;font-weight:900}
+.stars{font-size:50px;letter-spacing:6px;margin:6px 0;color:#ffc21a;text-shadow:0 3px 0 #e08a00}
+.stars .off{color:#e6e1f0;text-shadow:none}
 .card p{color:var(--muted);margin:6px 0;line-height:1.45;font-size:15px}
 .card p b{color:var(--ink)}
-.card .btn{width:100%;margin-top:12px;font-size:17px}
-.primary{background:linear-gradient(180deg,#ffd166,#f29e2e)!important;color:#3a2200!important}
+.card .btn{width:100%;margin-top:12px;font-size:18px;background:#f1eef8}
+.card .btn.primary{background:linear-gradient(180deg,#ffb04d,#ff7a00);color:#fff;box-shadow:0 5px 0 #c25400}
 .legend{display:flex;justify-content:center;gap:16px;margin:12px 0 4px}
-.legend canvas{width:54px;height:54px}
-#toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#3a1f2a;color:#ffd0d5;padding:10px 18px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;white-space:nowrap}
+.legend canvas{width:58px;height:58px}
+#toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#fff;color:var(--bad);padding:12px 20px;border-radius:16px;font-weight:900;font-size:17px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;white-space:nowrap;box-shadow:0 5px 0 rgba(43,35,64,.18)}
 #toast.show{opacity:1}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>BOLABERINTO</h1>
+    <h1>BOLA<span>BERINTO</span></h1>
     <div class="stats">
       <div class="chip">Nivel<b><span id="lvl">1</span> <small id="size">3x3</small></b></div>
       <div class="chip">Giros<b id="moves">0</b></div>
@@ -64,9 +65,9 @@ footer{display:flex;gap:8px}
 <div class="overlay" id="help">
   <div class="card">
     <h2>BOLABERINTO</h2>
-    <p>Toca una casilla para <b>girar su rail 90°</b>.</p>
+    <p>Toca una casilla para <b>girar su canal</b>.</p>
     <p>Construye un camino continuo desde la <b>bola</b> (arriba a la izquierda) hasta la <b>meta</b> (abajo a la derecha). En tableros grandes hay varios caminos posibles.</p>
-    <p>Los rails conectados se iluminan en <b style="color:#f6c34a">dorado</b>. Cuando lo tengas, pulsa <b>RODAR</b>.</p>
+    <p>Los canales conectados se pintan de <b style="color:#e0a800">amarillo</b>. Cuando llegues a la meta, pulsa <b>RODAR</b>.</p>
     <div class="legend"><canvas data-t="0"></canvas><canvas data-t="1"></canvas><canvas data-t="2"></canvas></div>
     <p style="font-size:12px">Recto · Curva · Cruce</p>
     <button class="btn primary" id="helpOk">¡A jugar!</button>
@@ -264,6 +265,7 @@ function loadLevel(){
   const prevN = N;
   L = genLevel(level, variant);
   GOAL = [N + 0.32, N - 0.5];
+  setPalette(level);
   lit = new Uint8Array(N * N);
   moves = 0; roll = null; particles = [];
   layout();
@@ -299,59 +301,55 @@ function layout(){
 }
 window.addEventListener('resize', layout);
 
-/* ---------- Dibujo de rails ---------- */
-const COL = {tile:'#262c52', tileHi:'#2f3663', bed:'rgba(0,0,0,.28)', sleeper:'#6e4c2d', rail:'#aeb6c8', gold:'#ffcf5a', goldGlow:'rgba(255,200,80,.35)'};
-function drawStraight(c, s, color, glow){
-  c.lineCap = 'butt';
-  c.strokeStyle = COL.bed; c.lineWidth = s * 0.44;
-  c.beginPath(); c.moveTo(s/2, 0); c.lineTo(s/2, s); c.stroke();
-  c.strokeStyle = COL.sleeper; c.lineWidth = s * 0.075;
-  c.beginPath();
-  for (let k = 0; k < 4; k++){ const y = s * (0.125 + 0.25 * k); c.moveTo(s * 0.24, y); c.lineTo(s * 0.76, y); }
-  c.stroke();
-  if (glow){ c.strokeStyle = COL.goldGlow; c.lineWidth = s * 0.16; c.beginPath(); for (const dx of [-0.14, 0.14]){ c.moveTo(s * (0.5 + dx), 0); c.lineTo(s * (0.5 + dx), s); } c.stroke(); }
-  c.strokeStyle = color; c.lineWidth = s * 0.06;
-  c.beginPath(); for (const dx of [-0.14, 0.14]){ c.moveTo(s * (0.5 + dx), 0); c.lineTo(s * (0.5 + dx), s); } c.stroke();
+/* ---------- Colores (cambian cada nivel) ---------- */
+const HUES = [200, 330, 140, 275, 25, 175, 300, 95, 230, 355];
+let PAL;
+function setPalette(lv){
+  const h = HUES[(lv - 1) % HUES.length];
+  PAL = {
+    tileA: `hsl(${h},80%,66%)`, tileB: `hsl(${h},74%,60%)`, tileHi: `hsla(${h},100%,92%,.45)`,
+    wall: `hsl(${h},55%,34%)`, rim: `hsl(${h},70%,86%)`, floor: `hsl(${h},60%,96%)`, center: `hsl(${h},45%,84%)`,
+    lit: '#ffe24a', litCenter: '#ffbf2e', litRim: '#fff6b8',
+    page: `hsl(${h},90%,90%)`, page2: `hsl(${(h + 35) % 360},90%,80%)`
+  };
+  document.body.style.background = `linear-gradient(180deg, ${PAL.page} 0%, ${PAL.page2} 100%)`;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', PAL.page);
 }
-function drawCurve(c, s, color, glow){
-  const R = s / 2, A0 = Math.PI / 2, A1 = Math.PI;
+setPalette(1);
+
+/* ---------- Dibujo de canales ---------- */
+const trNS = (c, s) => { c.beginPath(); c.moveTo(s / 2, 0); c.lineTo(s / 2, s); };
+const trEW = (c, s) => { c.beginPath(); c.moveTo(0, s / 2); c.lineTo(s, s / 2); };
+const trCurve = (c, s) => { c.beginPath(); c.arc(s, 0, s / 2, Math.PI / 2, Math.PI); };
+function strokeChannels(c, s, list){
+  // list: [[trace, lit], ...]  Capas: pared, borde, suelo, fondo del canal
   c.lineCap = 'butt';
-  c.strokeStyle = COL.bed; c.lineWidth = s * 0.44;
-  c.beginPath(); c.arc(s, 0, R, A0, A1); c.stroke();
-  c.strokeStyle = COL.sleeper; c.lineWidth = s * 0.075;
-  c.beginPath();
-  for (let k = 0; k < 4; k++){
-    const a = A0 + (A1 - A0) * (0.125 + 0.25 * k), ca = Math.cos(a), sa = Math.sin(a);
-    c.moveTo(s + ca * (R - s * 0.26), sa * (R - s * 0.26)); c.lineTo(s + ca * (R + s * 0.26), sa * (R + s * 0.26));
+  const layers = [
+    [0.52, () => PAL.wall],
+    [0.44, lit => lit ? PAL.litRim : PAL.rim],
+    [0.34, lit => lit ? PAL.lit : PAL.floor],
+    [0.14, lit => lit ? PAL.litCenter : PAL.center]
+  ];
+  for (const [w, col] of layers){
+    c.lineWidth = s * w;
+    for (const [tr, lit] of list){ c.strokeStyle = col(lit); tr(c, s); c.stroke(); }
   }
-  c.stroke();
-  const rails = () => { c.beginPath(); c.arc(s, 0, R - s * 0.14, A0, A1); c.stroke(); c.beginPath(); c.arc(s, 0, R + s * 0.14, A0, A1); c.stroke(); };
-  if (glow){ c.strokeStyle = COL.goldGlow; c.lineWidth = s * 0.16; rails(); }
-  c.strokeStyle = color; c.lineWidth = s * 0.06; rails();
 }
-function drawPiece(c, s, type, angleDeg, litMaskLocal){
-  // litMaskLocal: para recto/curva => bool; para cruce => {ns, ew}
+function drawPiece(c, s, type, angleDeg, lit){
+  // lit: bool para recto/curva; {ns, ew} para cruce
   c.save();
   c.translate(s / 2, s / 2); c.rotate(angleDeg * Math.PI / 180); c.translate(-s / 2, -s / 2);
-  if (type === 0) drawStraight(c, s, litMaskLocal ? COL.gold : COL.rail, litMaskLocal);
-  else if (type === 1) drawCurve(c, s, litMaskLocal ? COL.gold : COL.rail, litMaskLocal);
+  if (type === 0) strokeChannels(c, s, [[trNS, !!lit]]);
+  else if (type === 1) strokeChannels(c, s, [[trCurve, !!lit]]);
   else {
-    const ns = litMaskLocal && litMaskLocal.ns, ew = litMaskLocal && litMaskLocal.ew;
-    // dibuja primero el eje no iluminado para que el dorado quede encima
-    const first = ns && !ew ? 'ew' : 'ns';
-    for (const ax of [first, first === 'ns' ? 'ew' : 'ns']){
-      c.save();
-      if (ax === 'ew'){ c.translate(s / 2, s / 2); c.rotate(Math.PI / 2); c.translate(-s / 2, -s / 2); }
-      const on = ax === 'ns' ? ns : ew;
-      drawStraight(c, s, on ? COL.gold : COL.rail, on);
-      c.restore();
-    }
-    // placa central
-    c.fillStyle = '#3a4170'; c.beginPath(); c.arc(s / 2, s / 2, s * 0.09, 0, Math.PI * 2); c.fill();
+    const ns = !!(lit && lit.ns), ew = !!(lit && lit.ew);
+    // el eje iluminado se pinta encima
+    strokeChannels(c, s, ns && !ew ? [[trEW, ew], [trNS, ns]] : [[trNS, ns], [trEW, ew]]);
   }
   c.restore();
 }
 function roundRect(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
 
 /* ---------- Geometría de la bola ---------- */
 function segPoint(s, t){
@@ -426,14 +424,20 @@ function draw(){
   const c = ctx, s = cell;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.clearRect(0, 0, cv.width, cv.height);
-  // marco
-  c.fillStyle = '#161a36'; roundRect(c, ox - s * 0.12, oy - s * 0.12, s * N + s * 0.24, s * N + s * 0.24, s * 0.3); c.fill();
+  // marco blanco
+  c.fillStyle = 'rgba(43,35,64,.18)'; roundRect(c, ox - s * 0.14, oy - s * 0.08, s * N + s * 0.28, s * N + s * 0.28, s * 0.32); c.fill();
+  c.fillStyle = '#ffffff'; roundRect(c, ox - s * 0.14, oy - s * 0.14, s * N + s * 0.28, s * N + s * 0.28, s * 0.32); c.fill();
+  // tramo de salida y de meta (siempre a la vista)
+  const gx = ox + GOAL[0] * s, gy = oy + GOAL[1] * s;
+  c.save(); c.translate(ox - s, oy); strokeChannels(c, s, [[trEW, true]]); c.restore();
+  c.save(); c.translate(ox + N * s, oy + (N - 1) * s); c.beginPath(); c.rect(0, 0, GOAL[0] * s - N * s, s); c.clip(); strokeChannels(c, s, [[trEW, solved]]); c.restore();
   // casillas
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
     const k = y * N + x, t = L.tiles[k], px = ox + x * s, py = oy + y * s;
-    c.fillStyle = (x + y) % 2 ? COL.tile : COL.tileHi;
-    roundRect(c, px + s * 0.03, py + s * 0.03, s * 0.94, s * 0.94, s * 0.14); c.fill();
-    if (t.flash > 0){ c.fillStyle = `rgba(255,80,100,${0.55 * Math.min(1, t.flash) * (0.6 + 0.4 * Math.sin(t.flash * 20))})`; c.fill(); }
+    c.fillStyle = (x + y) % 2 ? PAL.tileB : PAL.tileA;
+    roundRect(c, px + s * 0.035, py + s * 0.035, s * 0.93, s * 0.93, s * 0.2); c.fill();
+    c.fillStyle = PAL.tileHi; roundRect(c, px + s * 0.1, py + s * 0.07, s * 0.8, s * 0.12, s * 0.06); c.fill();
+    if (t.flash > 0){ roundRect(c, px + s * 0.035, py + s * 0.035, s * 0.93, s * 0.93, s * 0.2); c.fillStyle = `rgba(255,60,90,${0.6 * Math.min(1, t.flash) * (0.6 + 0.4 * Math.sin(t.flash * 20))})`; c.fill(); }
     let litInfo = !!lit[k];
     if (t.type === 2){
       const nsMask = rotMask(0b0101, t.rot);
@@ -444,33 +448,25 @@ function draw(){
     drawPiece(c, s, t.type, t.disp, litInfo);
     c.restore();
   }
-  // muelle de salida
-  const dx = ox + DOCK[0] * s, dy = oy + DOCK[1] * s;
-  c.fillStyle = COL.bed; c.fillRect(ox - s * 0.62, oy + s * 0.28, s * 0.62, s * 0.44);
-  c.strokeStyle = COL.gold; c.lineWidth = s * 0.06;
-  c.beginPath(); for (const o of [-0.14, 0.14]){ c.moveTo(ox - s * 0.62, oy + s * (0.5 + o)); c.lineTo(ox, oy + s * (0.5 + o)); } c.stroke();
-  // meta
-  const gx = ox + GOAL[0] * s, gy = oy + GOAL[1] * s;
-  c.fillStyle = COL.bed; c.fillRect(ox + N * s, gy - s * 0.22, s * 0.32, s * 0.44);
-  c.strokeStyle = solved ? COL.gold : COL.rail; c.lineWidth = s * 0.06;
-  c.beginPath(); for (const o of [-0.14, 0.14]){ c.moveTo(ox + N * s, gy + s * o); c.lineTo(gx, gy + s * o); } c.stroke();
-  c.fillStyle = '#05060f'; c.beginPath(); c.arc(gx, gy, s * 0.3, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = solved ? '#3ddc97' : '#f6c34a'; c.lineWidth = s * 0.07; c.stroke();
-  // banderita
-  c.strokeStyle = '#ddd'; c.lineWidth = s * 0.04; c.beginPath(); c.moveTo(gx + s * 0.05, gy - s * 0.25); c.lineTo(gx + s * 0.05, gy - s * 0.95); c.stroke();
-  c.fillStyle = solved ? '#3ddc97' : '#ff5d6c'; c.beginPath(); c.moveTo(gx + s * 0.07, gy - s * 0.95); c.lineTo(gx + s * 0.3, gy - s * 0.83); c.lineTo(gx + s * 0.07, gy - s * 0.7); c.fill();
+  // meta: agujero con aro y bandera
+  c.fillStyle = 'rgba(43,35,64,.2)'; c.beginPath(); c.arc(gx, gy + s * 0.05, s * 0.36, 0, Math.PI * 2); c.fill();
+  c.fillStyle = solved ? '#2fcf7f' : '#ff4d6d'; c.beginPath(); c.arc(gx, gy, s * 0.36, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#2b2340'; c.beginPath(); c.arc(gx, gy, s * 0.24, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#2b2340'; c.lineWidth = s * 0.05; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(gx + s * 0.02, gy - s * 0.3); c.lineTo(gx + s * 0.02, gy - s * 1.0); c.stroke();
+  c.fillStyle = solved ? '#2fcf7f' : '#ffc21a'; c.beginPath(); c.moveTo(gx + s * 0.05, gy - s * 1.0); c.lineTo(gx + s * 0.34, gy - s * 0.86); c.lineTo(gx + s * 0.05, gy - s * 0.72); c.closePath(); c.fill(); c.lineWidth = s * 0.03; c.stroke();
 
   // bola
-  let bp = [DOCK[0], DOCK[1]], scale = 1, alpha = 1;
+  let bp = [DOCK[0], DOCK[1]], scale = 1, alpha = 1, dir = 0;
   if (roll){
     bp = trackPos(roll, roll.d).p;
+    const tr = roll.trail; if (tr.length > 1){ const a = tr[tr.length - 2], b = tr[tr.length - 1]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-4) dir = Math.atan2(b[1] - a[1], b[0] - a[0]); }
     if (roll.phase === 'fall'){ scale = Math.max(0, 1 - roll.t * 1.6); alpha = scale; }
     if (roll.phase === 'goal'){ scale = Math.max(0, 1 - roll.t * 2.2); }
-    // estela
-    roll.trail.forEach((p, k) => { c.fillStyle = `rgba(255,220,140,${0.05 + k * 0.025})`; c.beginPath(); c.arc(ox + p[0] * s, oy + p[1] * s, s * 0.16 * (k + 1) / roll.trail.length, 0, Math.PI * 2); c.fill(); });
+    roll.lastDir = roll.phase === 'run' ? dir : (roll.lastDir || 0); dir = roll.lastDir;
+    roll.trail.forEach((p, k) => { c.fillStyle = `rgba(255,140,30,${0.06 + k * 0.03})`; c.beginPath(); c.arc(ox + p[0] * s, oy + p[1] * s, s * 0.17 * (k + 1) / roll.trail.length, 0, Math.PI * 2); c.fill(); });
   }
-  if (scale > 0) drawBall(c, ox + bp[0] * s, oy + bp[1] * s, s * 0.27 * scale, alpha);
-  if (!roll && dx){ /* bola en reposo en el muelle */ }
+  if (scale > 0) drawBall(c, ox + bp[0] * s, oy + bp[1] * s, s * 0.25 * scale, alpha, dir, roll && roll.phase === 'fall');
 
   // confeti
   for (const p of particles){
@@ -478,14 +474,26 @@ function draw(){
     c.fillStyle = p.col; c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); c.restore();
   }
 }
-function drawBall(c, x, y, r, a){
+function drawBall(c, x, y, r, a, dir, sad){
   c.save(); c.globalAlpha = a;
-  c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x + r * 0.25, y + r * 0.35, r, r * 0.8, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(43,35,64,.25)'; c.beginPath(); c.ellipse(x + r * 0.15, y + r * 0.45, r * 0.95, r * 0.7, 0, 0, Math.PI * 2); c.fill();
   const g = c.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.1, x, y, r);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, '#e6ebf5'); g.addColorStop(0.7, '#8c96ad'); g.addColorStop(1, '#3d4459');
+  g.addColorStop(0, '#ffe0a8'); g.addColorStop(0.35, '#ffa233'); g.addColorStop(0.85, '#ff6f00'); g.addColorStop(1, '#d14f00');
   c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+  // ojitos que miran hacia donde rueda
+  const lx = Math.cos(dir) * r * 0.1, ly = Math.sin(dir) * r * 0.1;
+  for (const sx of [-1, 1]){
+    const ex = x + sx * r * 0.32 + lx, ey = y - r * 0.12 + ly;
+    c.fillStyle = '#fff'; c.beginPath(); c.ellipse(ex, ey, r * 0.2, r * 0.25, 0, 0, Math.PI * 2); c.fill();
+    if (sad){ c.strokeStyle = '#2b2340'; c.lineWidth = r * 0.08; c.beginPath(); c.moveTo(ex - r * 0.1, ey - r * 0.1); c.lineTo(ex + r * 0.1, ey + r * 0.1); c.moveTo(ex + r * 0.1, ey - r * 0.1); c.lineTo(ex - r * 0.1, ey + r * 0.1); c.stroke(); }
+    else { c.fillStyle = '#2b2340'; c.beginPath(); c.arc(ex + lx * 0.9, ey + ly * 0.9, r * 0.11, 0, Math.PI * 2); c.fill(); }
+  }
+  // sonrisa
+  c.strokeStyle = '#7a2e00'; c.lineWidth = r * 0.08; c.lineCap = 'round';
+  c.beginPath(); if (sad) c.arc(x + lx, y + r * 0.5 + ly, r * 0.18, Math.PI * 1.15, Math.PI * 1.85); else c.arc(x + lx, y + r * 0.22 + ly, r * 0.22, Math.PI * 0.15, Math.PI * 0.85); c.stroke();
   c.restore();
 }
+
 function frame(now){
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   update(dt); draw();
@@ -555,7 +563,7 @@ document.getElementById('helpOk').onclick = () => { document.getElementById('hel
 document.querySelectorAll('.legend canvas').forEach(lc => {
   const d = 2, s = 54; lc.width = s * d; lc.height = s * d;
   const c = lc.getContext('2d'); c.scale(d, d);
-  c.fillStyle = COL.tileHi; roundRect(c, 2, 2, s - 4, s - 4, 8); c.fill();
+  c.fillStyle = PAL.tileA; roundRect(c, 2, 2, s - 4, s - 4, 10); c.fill();
   c.save(); c.beginPath(); c.rect(0, 0, s, s); c.clip();
   const t = +lc.dataset.t; drawPiece(c, s, t, 0, t === 2 ? {ns:false, ew:false} : false); c.restore();
 });
