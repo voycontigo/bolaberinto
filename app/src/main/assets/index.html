@@ -39,6 +39,25 @@ footer{display:flex;gap:8px}
 .card .btn.primary{background:linear-gradient(180deg,#ffb04d,#ff7a00);color:#fff;box-shadow:0 5px 0 #c25400}
 .legend{display:flex;justify-content:center;gap:16px;margin:12px 0 4px}
 .legend canvas{width:58px;height:58px}
+.screen{background:inherit}
+.overlay.screen{background:linear-gradient(180deg,var(--pg1,#cfeaff),var(--pg2,#b8d4ff))}
+.menu{display:flex;flex-direction:column;gap:2px;align-items:stretch}
+.menu canvas{width:150px;height:110px;align-self:center}
+h1.big{font-size:34px;text-align:center;margin:4px 0 10px}
+.menu .btn{margin-top:10px;font-size:20px}
+.menu #cont small{display:block;font-size:13px;opacity:.9}
+.row{display:flex;gap:10px}.row .btn:first-child{flex:1}.row #snd{width:64px;flex:none}
+.levels{display:flex;flex-direction:column;max-height:calc(100vh - 40px);width:min(92vw,400px)}
+#lvlgrid{overflow-y:auto;margin:8px -6px 0;padding:0 6px;flex:1;min-height:0}
+.sec{font-size:12px;font-weight:900;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:left;margin:12px 2px 6px}
+.lgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lv{border:0;border-radius:16px;aspect-ratio:1;font-family:inherit;font-weight:900;font-size:20px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 0 rgba(43,35,64,.22);text-shadow:0 2px 0 rgba(43,35,64,.3);padding:0}
+.lv:active{transform:translateY(2px)}
+.lv i{font-style:normal;font-size:10px;letter-spacing:1px;color:#ffe24a;text-shadow:none}
+.lv i .o{color:rgba(255,255,255,.45)}
+.lv.cur{outline:3px solid var(--ink);outline-offset:2px}
+.lv.locked{background:#e3dfec!important;color:#b3abc6;text-shadow:none;box-shadow:none;cursor:default;font-size:16px}
+#help{z-index:20}
 #toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:#fff;color:var(--bad);padding:12px 20px;border-radius:16px;font-weight:900;font-size:17px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:5;white-space:nowrap;box-shadow:0 5px 0 rgba(43,35,64,.18)}
 #toast.show{opacity:1}
 </style>
@@ -55,9 +74,9 @@ footer{display:flex;gap:8px}
   </header>
   <div id="stage"><canvas id="cv"></canvas></div>
   <footer>
+    <button class="btn" id="home" title="Menú">☰</button>
     <button class="btn" id="reset" title="Reiniciar">↺</button>
     <button class="btn" id="skip" title="Otro tablero">⏭</button>
-    <button class="btn" id="snd" title="Sonido">🔊</button>
     <button class="btn" id="roll">RODAR ▶</button>
   </footer>
 </div>
@@ -81,6 +100,26 @@ footer{display:flex;gap:8px}
     <p id="winTxt"></p>
     <button class="btn primary" id="next">Siguiente nivel ▶</button>
     <button class="btn" id="again">Repetir nivel</button>
+  </div>
+</div>
+<div class="overlay screen show" id="menu">
+  <div class="card menu">
+    <canvas id="logo"></canvas>
+    <h1 class="big">BOLA<span>BERINTO</span></h1>
+    <button class="btn primary" id="cont">▶ Continuar</button>
+    <button class="btn" id="pick">Elegir nivel</button>
+    <div class="row">
+      <button class="btn" id="howto">¿Cómo se juega?</button>
+      <button class="btn" id="snd" title="Sonido">🔊</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay screen" id="levels">
+  <div class="card levels">
+    <h2>Elegir nivel</h2>
+    <div id="lvlgrid"></div>
+    <button class="btn" id="levelsBack">◀ Volver</button>
   </div>
 </div>
 <div id="toast"></div>
@@ -269,7 +308,7 @@ function loadLevel(){
   lit = new Uint8Array(N * N);
   moves = 0; roll = null; particles = [];
   layout();
-  if (N !== prevN && level > 1) setTimeout(() => toast(`¡Tablero más grande: ${N}x${N}!`), 200);
+  if (N > prevN && level > 1 && !document.getElementById("menu").classList.contains("show")) setTimeout(() => toast(`¡Tablero más grande: ${N}x${N}!`), 200);
   refreshLit(); updateHud();
 }
 function refreshLit(){
@@ -546,12 +585,66 @@ document.getElementById('reset').onclick = () => {
   moves = 0; refreshLit(); updateHud();
 };
 document.getElementById('skip').onclick = () => { if (roll) return; variant++; loadLevel(); toast('Tablero nuevo'); };
+/* ---------- Menú y selector de niveles ---------- */
+let maxLevel = Math.max(store.get('maxLevel', 1), level);
+const $ = id => document.getElementById(id);
+function show(id){ for (const o of ['menu', 'levels']) $(o).classList.toggle('show', o === id); }
+function paintMenuBg(){ const st = document.body.style.background; $('menu').style.background = st; $('levels').style.background = st; }
+function openMenu(){
+  if (roll) return;
+  $('cont').innerHTML = `▶ Continuar<small>Nivel ${level} · ${sizeFor(level)}x${sizeFor(level)}</small>`;
+  paintMenuBg(); drawLogo(); show('menu');
+}
+function startLevel(lv){
+  level = lv; variant = 0; store.set('level', level);
+  loadLevel(); show(null); paintMenuBg();
+  if (!store.get('seenHelp', false)) $('help').classList.add('show');
+}
+function openLevels(){
+  const best = store.get('stars', {});
+  const total = Math.max(40, maxLevel + 5 - ((maxLevel - 1) % 5));
+  let html = '';
+  for (let a = 1; a <= total; a += 5){
+    const n = sizeFor(a);
+    html += `<div class="sec">Tablero ${n}x${n}</div><div class="lgrid">`;
+    for (let lv = a; lv < a + 5; lv++){
+      if (lv > maxLevel){ html += `<button class="lv locked" disabled>🔒</button>`; continue; }
+      const h = HUES[(lv - 1) % HUES.length], st = best[lv] || 0;
+      const stars = [1, 2, 3].map(k => k <= st ? '★' : '<span class="o">★</span>').join('');
+      html += `<button class="lv${lv === level ? ' cur' : ''}" data-lv="${lv}" style="background:hsl(${h},74%,58%)">${lv}<i>${stars}</i></button>`;
+    }
+    html += '</div>';
+  }
+  $('lvlgrid').innerHTML = html;
+  show('levels');
+  const cur = $('lvlgrid').querySelector('.cur'); if (cur) cur.scrollIntoView({block: 'center'});
+}
+$('lvlgrid').addEventListener('click', e => { const b = e.target.closest('.lv'); if (b && b.dataset.lv) { audio(); startLevel(+b.dataset.lv); } });
+$('home').onclick = openMenu;
+$('cont').onclick = () => { audio(); startLevel(level); };
+$('pick').onclick = openLevels;
+$('levelsBack').onclick = openMenu;
+$('howto').onclick = () => $('help').classList.add('show');
+function drawLogo(){
+  const lc = $('logo'), d = 2, W = 150, H = 110; lc.width = W * d; lc.height = H * d;
+  const c = lc.getContext('2d'); c.scale(d, d);
+  const s = 50;
+  c.save(); c.translate(0, 30); 
+  for (let k = 0; k < 3; k++){
+    c.fillStyle = k % 2 ? PAL.tileB : PAL.tileA; roundRect(c, k * s + 1, 0, s - 2, s - 2, 10); c.fill();
+    c.save(); c.translate(k * s, 0); c.beginPath(); c.rect(0, 0, s, s); c.clip(); drawPiece(c, s, 0, 90, k < 2); c.restore();
+  }
+  c.restore();
+  drawBall(c, s * 1.5, 55, 22, 1, 0, false);
+}
 const sndBtn = document.getElementById('snd');
 const paintSnd = () => sndBtn.textContent = soundOn ? '🔊' : '🔇'; paintSnd();
 sndBtn.onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); paintSnd(); if (soundOn) sfx.tick(); };
 document.getElementById('next').onclick = () => {
   document.getElementById('win').classList.remove('show');
-  level++; variant = 0; store.set('level', level); loadLevel();
+  level++; variant = 0; store.set('level', level);
+  if (level > maxLevel){ maxLevel = level; store.set('maxLevel', maxLevel); }
+  loadLevel(); paintMenuBg();
 };
 document.getElementById('again').onclick = () => {
   document.getElementById('win').classList.remove('show');
@@ -570,7 +663,7 @@ document.querySelectorAll('.legend canvas').forEach(lc => {
 
 /* ---------- Inicio ---------- */
 loadLevel();
-if (!store.get('seenHelp', false)) document.getElementById('help').classList.add('show');
+openMenu();
 requestAnimationFrame(frame);
 // por si el layout cambia tras cargar (barras del navegador)
 setTimeout(layout, 300);
