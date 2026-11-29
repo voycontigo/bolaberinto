@@ -3,3 +3,8 @@ app/build/
 build/
 *.apk
 local.properties
+gba/*.elf
+gba/*.gba
+gba/host
+gba/gentest
+gba/out/
