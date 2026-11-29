@@ -164,7 +164,7 @@ FAST static void drawText(int x, int y, const char *s, u16 c, int sc) {
 static void drawTextC(int cx, int y, const char *s, u16 c, int sc) { drawText(cx - textW(s, sc) / 2, y, s, c, sc); }
 static void drawTextSh(int x, int y, const char *s, u16 c, u16 sh, int sc) { drawText(x + sc, y + sc, s, sh, sc); drawText(x, y, s, c, sc); }
 static char *itoa10(int v, char *buf) { char t[12]; int n = 0; if (!v) t[n++] = '0'; while (v) { t[n++] = (char)('0' + v % 10); v /= 10; } for (int i = 0; i < n; i++) buf[i] = t[n - 1 - i]; buf[n] = 0; return buf; }
-static u8 starMask[2][23 * 23]; static int starR[2] = {-1, -1};
+EWRAM_BSS static u8 starMask[2][23 * 23]; static int starR[2] = {-1, -1};
 static void drawStar(int cx, int cy, int R, u16 c) { // estrella de 5 puntas; la máscara se calcula una vez por radio
   static const s8 SX[10] = {0, 22, 95, 36, 59, 0, -59, -36, -95, -22}, SY[10] = {-100, -31, -31, 12, 81, 38, 81, 12, -31, -31};
   int slot = R < 6 ? 0 : 1, D = 2 * R + 1;
@@ -204,14 +204,14 @@ static inline u8 rotMask(u8 m, int r) { r &= 3; return (u8)(((m << r) | (m >> (4
 typedef struct { u8 type, rot, start; } Tile;
 typedef struct { u8 x, y, i, o; } Seg;
 static Tile tiles[100];
-static Seg paths[3][100]; static int pathLen[3], nPaths, par;
+EWRAM_BSS static Seg paths[3][100]; static int pathLen[3], nPaths, par;
 static inline u8 maskOf(int k) { return rotMask(BASE[tiles[k].type], tiles[k].rot); }
 
 static u32 rs;
 FAST static u32 rnext(void) { rs += 0x6D2B79F5u; u32 t = (rs ^ (rs >> 15)) * (1u | rs); t = (t + ((t ^ (t >> 7)) * (61u | t))) ^ t; return t ^ (t >> 14); }
 static double rnd(void) { return rnext() / 4294967296.0; }
 
-static Seg simSegs[400]; static int simLen; static u8 simOk; static Seg simFail; static u8 simOut, simLoop;
+EWRAM_BSS static Seg simSegs[400]; static int simLen; static u8 simOk; static Seg simFail; static u8 simOut, simLoop;
 FAST static int simulate(void) {
   static u8 seen[400];
   memset(seen, 0, sizeof seen); simLen = 0; simOk = 0; simOut = 0; simLoop = 0;
@@ -338,7 +338,7 @@ static int loadLevelData(int lv, int var) {
 
 /* ======================= Guardado (SRAM) ======================= */
 static int level = 1, variant = 0, maxLevel = 1;
-static u8 stars[256];
+EWRAM_BSS static u8 stars[256];
 static void saveAll(void) {
   sram_write(0, 'B'); sram_write(1, 'O'); sram_write(2, 'L'); sram_write(3, '1');
   sram_write(4, (u8)(level & 255)); sram_write(5, (u8)(level >> 8));
@@ -595,9 +595,9 @@ static void drawPlayScreen(void) {
 
 /* ----- recorrido de la bola ----- */
 typedef struct { u8 kind; s16 x0, y0, x1, y1; Seg s; s32 len; } Piece;   // posiciones en 1/256 de casilla
-static Piece track[410]; static int trackN; static s32 trackTotal;
+EWRAM_BSS static Piece track[410]; static int trackN; static s32 trackTotal;
 static s32 rollD, rollV; static int rollPhase, rollT, rollLast, rollOk, rollFail, rollDir;
-static s16 SIN[1024];
+EWRAM_BSS static s16 SIN[1024];
 static void initSin(void) { // tabla de seno Q12 por aproximación de Bhaskara refinada (sin coma flotante en bucle)
   for (int i = 0; i < 1024; i++) {
     double a = i * 6.283185307179586 / 1024.0, x = a; while (x > 3.141592653589793) x -= 6.283185307179586;
@@ -691,25 +691,29 @@ static void drawHelp(void) {
   drawTextC(SW / 2, 136, "PULSA A PARA VOLVER", C_GREEN, 1);
 }
 static int lvlTotal(void) { int t = maxLevel + 5 - ((maxLevel - 1) % 5); return t < 40 ? 40 : t; }
+static void drawLevelButton(int lv) {
+  int row = (lv - 1) / 5, c = (lv - 1) % 5, r = row - lvlScroll;
+  if (r < 0 || r > 4) return;
+  int y = 24 + r * 27, x = 42 + c * 39;
+  for (int j = y - 2; j < y + 28; j++) { u16 g = mix(P.page, P.page2, j * 256 / SH); fillRect(x - 2, j, 39, 1, g); }
+  if (lv > maxLevel) { roundRect(x, y, 35, 24, 6, C_LOCK); fillRect(x + 14, y + 11, 8, 7, RGB(179, 171, 198)); roundRect(x + 15, y + 6, 6, 7, 2, RGB(179, 171, 198)); fillRect(x + 17, y + 8, 2, 4, C_LOCK); return; }
+  char b[8]; int h = HUES[(lv - 1) % 10];
+  if (lv == lvlSel) roundRect(x - 2, y - 2, 39, 28, 7, C_INK);
+  roundRect(x, y + 2, 35, 24, 6, hsl(h, 74, 42));
+  roundRect(x, y, 35, 24, 6, hsl(h, 74, 58));
+  itoa10(lv, b); drawTextSh(x + 18 - textW(b, lv < 100 ? 2 : 1) / 2, y + 3, b, C_WHITE, hsl(h, 74, 35), lv < 100 ? 2 : 1);
+  int st = lv < 256 ? stars[lv] : 0;
+  for (int q = 0; q < 3; q++) drawStar(x + 10 + q * 8, y + 20, 3, q < st ? C_YELLOW : hsl(h, 60, 75));
+}
 static void drawLevels(void) {
   bgGradient(0, SH);
   drawTextSh(SW / 2 - textW("ELEGIR NIVEL", 2) / 2, 5, "ELEGIR NIVEL", C_WHITE, C_INK, 2);
   int rows = lvlTotal() / 5;
   for (int r = 0; r < 5 && lvlScroll + r < rows; r++) {
     int row = lvlScroll + r, y = 24 + r * 27, first = row * 5 + 1;
-    char sz[8], b[8]; int n = sizeFor(first); itoa10(n, sz); int l = (int)strlen(sz); sz[l] = 'x'; itoa10(n, sz + l + 1);
+    char sz[8]; int n = sizeFor(first); itoa10(n, sz); int l = (int)strlen(sz); sz[l] = 'x'; itoa10(n, sz + l + 1);
     drawText(6, y + 8, sz, C_INK, 1);
-    for (int c = 0; c < 5; c++) {
-      int lv = first + c, x = 42 + c * 39;
-      if (lv > maxLevel) { roundRect(x, y, 35, 24, 6, C_LOCK); fillRect(x + 14, y + 11, 8, 7, RGB(179, 171, 198)); roundRect(x + 15, y + 6, 6, 7, 2, RGB(179, 171, 198)); fillRect(x + 17, y + 8, 2, 4, C_LOCK); continue; }
-      int h = HUES[(lv - 1) % 10];
-      if (lv == lvlSel) roundRect(x - 2, y - 2, 39, 28, 7, C_INK);
-      roundRect(x, y + 2, 35, 24, 6, hsl(h, 74, 42));
-      roundRect(x, y, 35, 24, 6, hsl(h, 74, 58));
-      itoa10(lv, b); drawTextSh(x + 18 - textW(b, lv < 100 ? 2 : 1) / 2, y + 3, b, C_WHITE, hsl(h, 74, 35), lv < 100 ? 2 : 1);
-      int st = lv < 256 ? stars[lv] : 0;
-      for (int q = 0; q < 3; q++) drawStar(x + 10 + q * 8, y + 20, 3, q < st ? C_YELLOW : hsl(h, 60, 75));
-    }
+    for (int c = 0; c < 5; c++) drawLevelButton(first + c);
   }
   if (lvlScroll > 0) drawTextC(SW - 8, 26, "^", C_INK, 1);
   if (lvlScroll + 5 < rows) drawTextC(SW - 8, 150, "v", C_INK, 1);
@@ -825,10 +829,11 @@ static void updateLevels(void) {
   if (keysHit & K_B) { state = ST_MENU; drawMenu(); return; }
   if (keysHit & K_A) { variant = 0; startLevel(lvlSel); return; }
   if (old != lvlSel) {
-    int row = (lvlSel - 1) / 5;
+    int row = (lvlSel - 1) / 5, oldScroll = lvlScroll;
     if (row < lvlScroll) lvlScroll = row; if (row > lvlScroll + 4) lvlScroll = row - 4;
     if (lvlScroll > rows - 5) lvlScroll = rows - 5 < 0 ? 0 : rows - 5;
-    sfxTick(); drawLevels();
+    sfxTick();
+    if (lvlScroll != oldScroll) drawLevels(); else { drawLevelButton(old); drawLevelButton(lvlSel); }
   }
 }
 
