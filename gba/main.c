@@ -131,12 +131,12 @@ static void setPalette(int lv) {
 
 /* ======================= Dibujo básico ======================= */
 static inline void pset(int x, int y, u16 c) { if ((unsigned)x < SW && (unsigned)y < SH) VRAM[y * SW + x] = c; }
-static void fillRect(int x, int y, int w, int h, u16 c) {
+FAST static void fillRect(int x, int y, int w, int h, u16 c) {
   if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; }
   if (x + w > SW) w = SW - x; if (y + h > SH) h = SH - y;
   for (int j = 0; j < h; j++) { u16 *p = &VRAM[(y + j) * SW + x]; for (int i = 0; i < w; i++) p[i] = c; }
 }
-static void roundRect(int x, int y, int w, int h, int r, u16 c) {
+FAST static void roundRect(int x, int y, int w, int h, int r, u16 c) {
   for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
     int dx = 0, dy = 0;
     if (i < r) dx = r - i; else if (i >= w - r) dx = i - (w - r - 1);
@@ -148,11 +148,11 @@ static void roundRect(int x, int y, int w, int h, int r, u16 c) {
 static void fillCircle(int cx, int cy, int r, u16 c) {
   for (int j = -r; j <= r; j++) for (int i = -r; i <= r; i++) if (i * i + j * j <= r * r + r / 2) pset(cx + i, cy + j, c);
 }
-static void bgGradient(int y0, int y1) {
+FAST static void bgGradient(int y0, int y1) {
   for (int y = y0; y < y1; y++) { u16 c = mix(P.page, P.page2, y * 256 / SH); u16 *p = &VRAM[y * SW]; for (int x = 0; x < SW; x++) p[x] = c; }
 }
 static int textW(const char *s, int sc) { return (int)strlen(s) * 6 * sc - sc; }
-static void drawText(int x, int y, const char *s, u16 c, int sc) {
+FAST static void drawText(int x, int y, const char *s, u16 c, int sc) {
   for (; *s; s++, x += 6 * sc) {
     int ch = (u8)*s; if (ch < 32 || ch > 127) ch = '?';
     const u8 *g = FONT[ch - 32];
@@ -164,16 +164,22 @@ static void drawText(int x, int y, const char *s, u16 c, int sc) {
 static void drawTextC(int cx, int y, const char *s, u16 c, int sc) { drawText(cx - textW(s, sc) / 2, y, s, c, sc); }
 static void drawTextSh(int x, int y, const char *s, u16 c, u16 sh, int sc) { drawText(x + sc, y + sc, s, sh, sc); drawText(x, y, s, c, sc); }
 static char *itoa10(int v, char *buf) { char t[12]; int n = 0; if (!v) t[n++] = '0'; while (v) { t[n++] = (char)('0' + v % 10); v /= 10; } for (int i = 0; i < n; i++) buf[i] = t[n - 1 - i]; buf[n] = 0; return buf; }
-static void drawStar(int cx, int cy, int R, u16 c) { // estrella de 5 puntas por test de semiplanos (fijo)
+static u8 starMask[2][23 * 23]; static int starR[2] = {-1, -1};
+static void drawStar(int cx, int cy, int R, u16 c) { // estrella de 5 puntas; la máscara se calcula una vez por radio
   static const s8 SX[10] = {0, 22, 95, 36, 59, 0, -59, -36, -95, -22}, SY[10] = {-100, -31, -31, 12, 81, 38, 81, 12, -31, -31};
-  for (int j = -R; j <= R; j++) for (int i = -R; i <= R; i++) {
-    int px = i * 100 / R, py = j * 100 / R, inside = 0;
-    for (int a = 0, b = 9; a < 10; b = a++) {   // regla par-impar
-      int ya = SY[a], yb = SY[b], xa = SX[a], xb = SX[b];
-      if (((ya > py) != (yb > py)) && (px < (xb - xa) * (py - ya) / (yb - ya) + xa)) inside = !inside;
+  int slot = R < 6 ? 0 : 1, D = 2 * R + 1;
+  if (starR[slot] != R) {
+    starR[slot] = R;
+    for (int j = -R; j <= R; j++) for (int i = -R; i <= R; i++) {
+      int px = i * 100 / R, py = j * 100 / R, inside = 0;
+      for (int a = 0, b = 9; a < 10; b = a++) {   // regla par-impar
+        int ya = SY[a], yb = SY[b], xa = SX[a], xb = SX[b];
+        if (((ya > py) != (yb > py)) && (px < (xb - xa) * (py - ya) / (yb - ya) + xa)) inside = !inside;
+      }
+      starMask[slot][(j + R) * D + (i + R)] = (u8)inside;
     }
-    if (inside) pset(cx + i, cy + j, c);
   }
+  for (int j = 0; j < D; j++) for (int i = 0; i < D; i++) if (starMask[slot][j * D + i]) pset(cx - R + i, cy - R + j, c);
 }
 
 /* ======================= Sonido ======================= */
@@ -359,8 +365,8 @@ static u8 lit[100];
 static const u8 BANDS[4] = {52, 44, 34, 14};     // anchos de pared, borde, suelo y fondo (en % de la casilla)
 
 // Banda del canal (−1 fuera, 0..3) en coordenadas de media celda (X,Y de 0 a 2s)
-static int bandStraight(int X, int s) { int a = X - s; if (a < 0) a = -a; int b = -1; for (int k = 0; k < 4; k++) if (100 * a < BANDS[k] * s) b = k; return b; }
-static int bandCurve(int X, int Y, int s) {
+FAST static int bandStraight(int X, int s) { int a = X - s; if (a < 0) a = -a; int b = -1; for (int k = 0; k < 4; k++) if (100 * a < BANDS[k] * s) b = k; return b; }
+FAST static int bandCurve(int X, int Y, int s) {
   int dx = X - 2 * s, dy = Y; u32 D = (u32)(dx * dx + dy * dy) * 10000u; int b = -1;
   for (int k = 0; k < 4; k++) { int lo = 100 * s - BANDS[k] * s, hi = 100 * s + BANDS[k] * s; if (lo < 0) lo = 0; if (D > (u32)(lo * lo) && D < (u32)(hi * hi)) b = k; }
   return b;
@@ -373,7 +379,7 @@ static void unrot(int x, int y, int r, int s, int *bx, int *by) {
   for (int q = 0; q < r; q++) { int nx = y, ny = s - 1 - x; x = nx; y = ny; }
   *bx = x; *by = y;
 }
-static void buildCaches(void) {
+FAST static void buildCaches(void) {
   int s = cell;
   // índices: 0..3 recto (rot&1, lit), 4..11 curva (rot, lit), 12..15 cruce (ns, ew)
   for (int img = 0; img < 16; img++) {
@@ -424,7 +430,7 @@ static u16 ballColor(int dist100) { // 0 = punto de luz, 100 = borde
   return RGB(cr[k][0] + ((cr[k + 1][0] - cr[k][0]) * t >> 8), cr[k][1] + ((cr[k + 1][1] - cr[k][1]) * t >> 8), cr[k][2] + ((cr[k + 1][2] - cr[k][2]) * t >> 8));
 }
 static u32 isqrt(u32 v) { u32 r = 0, b = 1u << 30; while (b > v) b >>= 2; while (b) { if (v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; } return r; }
-static void renderBall(u16 *dst, int D, int r, int dir) {
+FAST static void renderBall(u16 *dst, int D, int r, int dir) {
   int c = D / 2;
   static const s8 LX[5] = {1, 0, -1, 0, 0}, LY[5] = {0, 1, 0, -1, 0};
   for (int y = 0; y < D; y++) for (int x = 0; x < D; x++) {
@@ -462,7 +468,7 @@ static void renderBall(u16 *dst, int D, int r, int dir) {
     int px = c + x + ex; if (px >= 0 && px < D && yy >= 0 && yy < D) dst[yy * D + px] = RGB(122, 46, 0) | 0x8000;
   }
 }
-static void blitImg(const u16 *img, int x, int y, int w, int h) {
+FAST static void blitImg(const u16 *img, int x, int y, int w, int h) {
   for (int j = 0; j < h; j++) { int py = y + j; if ((unsigned)py >= SH) continue;
     for (int i = 0; i < w; i++) { u16 c = img[j * w + i]; int px = x + i; if ((c & 0x8000) && (unsigned)px < SW) VRAM[py * SW + px] = c & 0x7FFF; } }
 }
@@ -502,7 +508,7 @@ static int tileImg(int k) {
   if (t->type == 1) return 4 + ((t->rot & 3) << 1) + l;
   return 12 + ((lit[k] & 5) ? 1 : 0) + ((lit[k] & 10) ? 2 : 0);
 }
-static void drawTile(int k) {
+FAST static void drawTile(int k) {
   int x = k % N, y = k / N, px = ox + x * cell, py = oy + y * cell;
   const u16 *bg = bgCache[(x + y) & 1], *ch = chCache[tileImg(k)];
   int red = (k == flashK && flashT > 0 && ((flashT >> 3) & 1));
@@ -559,12 +565,12 @@ static void drawPanel(void) {
 }
 /* ----- bola ----- */
 static int bx = -1000, by = -1000, ballVisible;
-static void ballHide(void) {
+FAST static void ballHide(void) {
   if (!ballVisible) return;
   for (int j = 0; j < ballD; j++) for (int i = 0; i < ballD; i++) { int px = bx + i, py = by + j; if ((unsigned)px < SW && (unsigned)py < SH) VRAM[py * SW + px] = under[j * ballD + i]; }
   ballVisible = 0;
 }
-static void ballShow(int x, int y, int img) {
+FAST static void ballShow(int x, int y, int img) {
   ballHide();
   bx = x - ballD / 2; by = y - ballD / 2;
   for (int j = 0; j < ballD; j++) for (int i = 0; i < ballD; i++) { int px = bx + i, py = by + j; under[j * ballD + i] = ((unsigned)px < SW && (unsigned)py < SH) ? VRAM[py * SW + px] : 0; }
@@ -644,26 +650,35 @@ static void drawButton(int y, const char *txt, int sel) {
   roundRect(x, y, w, 18, 6, sel ? C_ORANGE : C_WHITE);
   drawTextC(SW / 2, y + 6, txt, sel ? C_WHITE : C_INK, 1);
 }
-static void drawMenu(void) {
-  setPalette(level);
-  bgGradient(0, SH);
-  // logo: tres casillas con canal y la bola
-  EWRAM_BSS static u16 big[44 * 44];
-  int s = 22, lx = SW / 2 - 33, ly = 6;
-  int saveCell = cell; cell = s; buildCaches();
-  for (int k = 0; k < 3; k++) {
-    const u16 *bg = bgCache[k & 1], *ch = chCache[2 + (k < 2)];
-    for (int j = 0; j < s; j++) for (int i = 0; i < s; i++) { u16 c = ch[j * s + i]; pset(lx + k * s + i, ly + j, (c & 0x8000) ? (c & 0x7FFF) : (bg[j * s + i] == C_WHITE ? mix(P.page, P.page2, (ly + j) * 256 / SH) : bg[j * s + i])); }
-  }
-  cell = saveCell;
-  renderBall(big, 26, 12, 0); blitImg(big, SW / 2 - 13, ly + s / 2 - 13, 26, 26);
-  drawTextSh(SW / 2 - textW("BOLABERINTO", 2) / 2, 36, "BOLA", C_WHITE, C_INK, 2);
-  drawTextSh(SW / 2 - textW("BOLABERINTO", 2) / 2 + 4 * 12, 36, "BERINTO", C_ORANGE, C_INK, 2);
+EWRAM_BSS static u16 logoBuf[66 * 26]; static int logoLevel = -1;
+static void drawMenuButtons(void) {
   char b[32], n[8]; strcpy(b, "CONTINUAR - NIVEL "); strcat(b, itoa10(level, n));
   drawButton(60, b, menuSel == 0);
   drawButton(84, "ELEGIR NIVEL", menuSel == 1);
   drawButton(108, "~COMO SE JUEGA?", menuSel == 2);
   drawButton(132, soundOn ? "SONIDO: SI" : "SONIDO: NO", menuSel == 3);
+}
+static void drawMenu(void) {
+  setPalette(level);
+  bgGradient(0, SH);
+  int s = 22, lx = SW / 2 - 33, ly = 4;
+  if (logoLevel != level) {   // logo: tres casillas con canal y la bola (se calcula una vez por color)
+    EWRAM_BSS static u16 big[26 * 26];
+    int saveCell = cell; cell = s; buildCaches();
+    for (int y = 0; y < 26; y++) for (int x = 0; x < 66; x++) {
+      int k = x / s, yy = y - 2; u16 c = 0;
+      if (yy >= 0 && yy < s) { u16 ch = chCache[2 + (k < 2)][yy * s + (x % s)], bg = bgCache[k & 1][yy * s + (x % s)]; c = (ch & 0x8000) ? ch : (bg == C_WHITE ? 0 : (u16)(bg | 0x8000)); }
+      logoBuf[y * 66 + x] = c;
+    }
+    renderBall(big, 26, 12, 0);
+    for (int y = 0; y < 26; y++) for (int x = 0; x < 26; x++) if (big[y * 26 + x] & 0x8000) logoBuf[y * 66 + x + 20] = big[y * 26 + x];
+    cell = saveCell; if (state == ST_PLAY || state == ST_ROLL) buildCaches();
+    logoLevel = level;
+  }
+  blitImg(logoBuf, lx, ly, 66, 26);
+  drawTextSh(SW / 2 - textW("BOLABERINTO", 2) / 2, 36, "BOLA", C_WHITE, C_INK, 2);
+  drawTextSh(SW / 2 - textW("BOLABERINTO", 2) / 2 + 4 * 12, 36, "BERINTO", C_ORANGE, C_INK, 2);
+  drawMenuButtons();
 }
 static void drawHelp(void) {
   bgGradient(0, SH);
@@ -798,9 +813,9 @@ static void updateMenu(void) {
     if (menuSel == 0) { variant = 0; startLevel(level); return; }
     if (menuSel == 1) { lvlSel = level; lvlScroll = (lvlSel - 1) / 5 - 2; if (lvlScroll < 0) lvlScroll = 0; state = ST_LEVELS; drawLevels(); return; }
     if (menuSel == 2) { state = ST_HELP; drawHelp(); return; }
-    if (menuSel == 3) { soundOn = !soundOn; saveAll(); sfxTick(); drawMenu(); return; }
+    if (menuSel == 3) { soundOn = !soundOn; saveAll(); sfxTick(); drawMenuButtons(); return; }
   }
-  if (old != menuSel) { sfxTick(); drawMenu(); }
+  if (old != menuSel) { sfxTick(); drawMenuButtons(); }
 }
 static void updateLevels(void) {
   int old = lvlSel, rows = lvlTotal() / 5;

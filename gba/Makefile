@@ -8,6 +8,7 @@ CFLAGS  = -mthumb -mthumb-interwork -mlong-calls -mcpu=arm7tdmi -mtune=arm7tdmi 
 
 bolaberinto.gba: main.c font.h levels.h
 	$(CC) $(CFLAGS) -specs=gba.specs main.c -o bolaberinto.elf
+	$(DEVKITARM)/bin/arm-none-eabi-size -A bolaberinto.elf | grep -E "iwram|bss|text|ewram|data"
 	$(OBJCOPY) -O binary bolaberinto.elf bolaberinto.gba
 	$(GBAFIX) bolaberinto.gba -tBOLABERINTO -cBOLA -m01
 
