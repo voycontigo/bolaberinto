@@ -40,6 +40,7 @@ static void press(u16 k) { keyQ[qN++] = k; keyQ[qN++] = 0; keyQ[qN++] = 0; }
 static void wait(int n) { while (n--) keyQ[qN++] = 0; }
 // Plan para resolver el nivel actual siguiendo el camino 0
 static void planSolve(void) {
+  { Tile save[100]; memcpy(save, tiles, sizeof save); genLevel(level, variant % 5); memcpy(tiles, save, sizeof save); }
   int px = cx, py = cy;
   for (int q = 0; q < pathLen[0]; q++) {
     Seg s = paths[0][q]; int k = s.y * N + s.x;
@@ -70,8 +71,8 @@ static void script(void) {
     case 11: dump("11_sonido_no"); press(K_A); press(K_UP); press(K_A); wait(3); break;
     case 12: dump("12_ayuda"); press(K_A); wait(3); break;
     case 13: maxLevel = 40; state = ST_MENU; menuSel = 1; drawMenu(); press(K_A); wait(3); break;
-    case 18: lvlSel = 37; press(K_A); wait(3); break;
-    case 14: if (state != ST_PLAY) { lvlSel = 37; press(K_A); wait(3); step--; break; } dump("13_nivel37"); planSolve(); wait(3); break;
+    case 18: lvlSel = 12; press(K_A); wait(3); break;
+    case 14: if (state != ST_PLAY) { lvlSel = 12; press(K_A); wait(3); step--; break; } dump("13_nivel37"); planSolve(); wait(3); break;
     case 15: dump("14_nivel37_resuelto"); press(K_START); wait(90); break;
     case 16: dump("15_nivel37_rodando"); wait(400); break;
     case 17: dump("16_nivel37_victoria"); printf("nivel=%d estado=%d giros=%d par=%d\n", level, state, moves, par); printf("frames=%d\n", frames); exit(0);

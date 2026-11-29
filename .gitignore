@@ -8,3 +8,4 @@ gba/*.gba
 gba/host
 gba/gentest
 gba/out/
+gba/mklevels

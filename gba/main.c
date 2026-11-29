@@ -4,6 +4,9 @@
 #include <stdint.h>
 #include <string.h>
 #include "font.h"
+#ifndef NOLEVELS
+#include "levels.h"   // niveles 1..200 x 5 tableros, precalculados con genLevel
+#endif
 
 typedef uint8_t u8; typedef int8_t s8; typedef uint16_t u16; typedef int16_t s16;
 typedef uint32_t u32; typedef int32_t s32; typedef uint64_t u64;
@@ -313,6 +316,20 @@ FAST static void genLevel(int level, int variant) {
   }
 }
 
+// Carga un nivel: de la tabla precalculada si existe; si no, se genera (más lento)
+static int loadLevelData(int lv, int var) {
+#ifndef NOLEVELS
+  if (lv >= 1 && lv <= LEVELS_MAX) {
+    const u8 *d = LEVELDATA[lv - 1][var % LEVELS_VARIANTS];
+    N = sizeFor(lv); par = d[0] | (d[1] << 8);
+    for (int k = 0; k < N * N; k++) { tiles[k].type = d[2 + k] >> 2; tiles[k].rot = d[2 + k] & 3; tiles[k].start = tiles[k].rot; }
+    return 1;
+  }
+#endif
+  genLevel(lv, var);
+  return 0;
+}
+
 /* ======================= Guardado (SRAM) ======================= */
 static int level = 1, variant = 0, maxLevel = 1;
 static u8 stars[256];
@@ -451,10 +468,15 @@ static void blitImg(const u16 *img, int x, int y, int w, int h) {
 }
 
 static void layoutBoard(void) {
-  cell = 150 / N; if (cell > MAXC) cell = MAXC;
-  ballR = cell / 4; if (ballR < 5) ballR = 5; if (ballR > 11) ballR = 11;
+  // casilla lo más grande posible sin que la meta choque con el panel lateral (x = 182)
+  for (cell = MAXC; cell > 8; cell--) {
+    if (cell * N > 152) continue;
+    ballR = cell / 4; if (ballR < 5) ballR = 5; if (ballR > 11) ballR = 11;
+    ox = 2 * ballR + 6; if (ox < 14) ox = 14;
+    int gr = cell * 36 / 100; if (gr < 5) gr = 5;
+    if (ox + N * cell + cell * 32 / 100 + gr <= 178) break;
+  }
   ballD = 2 * ballR + 2;
-  ox = 2 * ballR + 6; if (ox < 14) ox = 14;
   oy = (SH - N * cell) / 2;
   buildCaches();
   for (int d = 0; d < 5; d++) renderBall(ballImg[d], ballD, ballR, d);
@@ -693,8 +715,10 @@ static void showLoading(void) { roundRect(70, 66, 100, 28, 8, C_WHITE); drawText
 static void startLevel(int lv) {
   int prevN = sizeFor(level);
   level = lv; setPalette(level);
-  showLoading(); plat_vsync();
-  genLevel(level, variant);
+#ifndef NOLEVELS
+  if (level > LEVELS_MAX) { showLoading(); plat_vsync(); }
+#endif
+  loadLevelData(level, variant);
   layoutBoard();
   moves = 0; cx = cy = 0; flashK = -1; memset(lit, 0, sizeof lit); refreshLit();
   state = ST_PLAY; drawPlayScreen();
