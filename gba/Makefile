@@ -4,7 +4,7 @@ DEVKITARM ?= $(DEVKITPRO)/devkitARM
 CC      = $(DEVKITARM)/bin/arm-none-eabi-gcc
 OBJCOPY = $(DEVKITARM)/bin/arm-none-eabi-objcopy
 GBAFIX  = $(DEVKITPRO)/tools/bin/gbafix
-CFLAGS  = -mthumb -mthumb-interwork -mcpu=arm7tdmi -mtune=arm7tdmi -O2 -Wall -Wno-misleading-indentation -fno-strict-aliasing
+CFLAGS  = -mthumb -mthumb-interwork -mlong-calls -mcpu=arm7tdmi -mtune=arm7tdmi -O2 -Wall -Wno-misleading-indentation -fno-strict-aliasing
 
 bolaberinto.gba: main.c font.h
 	$(CC) $(CFLAGS) -specs=gba.specs main.c -o bolaberinto.elf

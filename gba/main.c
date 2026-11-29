@@ -16,6 +16,7 @@ typedef uint32_t u32; typedef int32_t s32; typedef uint64_t u64;
 extern u16 VRAMBUF[SW * SH];
 #define VRAM VRAMBUF
 #define EWRAM_BSS
+#define FAST
 void plat_init(void);
 void plat_vsync(void);
 u16 plat_keys(void);
@@ -38,9 +39,12 @@ void snd_init(void);
 #define VRAM ((u16 *)0x06000000)
 #define SRAM ((volatile u8 *)0x0E000000)
 #define EWRAM_BSS __attribute__((section(".sbss")))
+#define REG_WAITCNT (*(volatile u16 *)0x04000204)
+// Código caliente en IWRAM y en modo ARM (mucho más rápido que Thumb desde la ROM)
+#define FAST __attribute__((section(".iwram"), long_call, target("arm"), noinline))
 // Firma para que los emuladores detecten el guardado en SRAM
 __attribute__((used, aligned(4))) const char SAVE_TAG[] = "SRAM_V113";
-static void plat_init(void) { REG_DISPCNT = 0x0403; }
+static void plat_init(void) { REG_WAITCNT = 0x4317; REG_DISPCNT = 0x0403; }
 static void plat_vsync(void) { while (REG_VCOUNT >= 160); while (REG_VCOUNT < 160); }
 static u16 plat_keys(void) { return (~REG_KEYINPUT) & 0x3FF; }
 static u8 sram_read(int i) { return SRAM[i]; }
@@ -195,11 +199,11 @@ static Seg paths[3][100]; static int pathLen[3], nPaths, par;
 static inline u8 maskOf(int k) { return rotMask(BASE[tiles[k].type], tiles[k].rot); }
 
 static u32 rs;
-static u32 rnext(void) { rs += 0x6D2B79F5u; u32 t = (rs ^ (rs >> 15)) * (1u | rs); t = (t + ((t ^ (t >> 7)) * (61u | t))) ^ t; return t ^ (t >> 14); }
+FAST static u32 rnext(void) { rs += 0x6D2B79F5u; u32 t = (rs ^ (rs >> 15)) * (1u | rs); t = (t + ((t ^ (t >> 7)) * (61u | t))) ^ t; return t ^ (t >> 14); }
 static double rnd(void) { return rnext() / 4294967296.0; }
 
 static Seg simSegs[400]; static int simLen; static u8 simOk; static Seg simFail; static u8 simOut, simLoop;
-static int simulate(void) {
+FAST static int simulate(void) {
   static u8 seen[400];
   memset(seen, 0, sizeof seen); simLen = 0; simOk = 0; simOut = 0; simLoop = 0;
   int x = 0, y = 0, i = 3;
@@ -220,8 +224,8 @@ static int simulate(void) {
 
 static u8 types[100], usedC[100], usedOrder[100], vis[100]; static int usedN;
 static Seg cur[100]; static int curLen, steps;
-static int fits(int k, int i, int o) { int t = types[k]; if (t == 255) return 1; int r = (i == OPP(o)) ? 0 : 1; return t == r || (t == 2 && r == 0); }
-static int dfs(int x, int y, int i) {
+FAST static int fits(int k, int i, int o) { int t = types[k]; if (t == 255) return 1; int r = (i == OPP(o)) ? 0 : 1; return t == r || (t == 2 && r == 0); }
+FAST static int dfs(int x, int y, int i) {
   if (++steps > 30000) return 0;
   int k = y * N + x; vis[k] = 1;
   if (x == N - 1 && y == N - 1) {
@@ -248,14 +252,14 @@ static int dfs(int x, int y, int i) {
   }
   vis[k] = 0; return 0;
 }
-static int genPath(void) { memset(vis, 0, sizeof vis); curLen = 0; steps = 0; return dfs(0, 0, 3); }
+FAST static int genPath(void) { memset(vis, 0, sizeof vis); curLen = 0; steps = 0; return dfs(0, 0, 3); }
 static int rotsNeeded(int k, u8 target) {
   if (tiles[k].type == 2) return 0;
   for (int j = 0; j < 4; j++) if (rotMask(BASE[tiles[k].type], tiles[k].rot + j) == target) return j;
   return 99;
 }
 static int sizeFor(int lv) { int n = 3 + (lv - 1) / 5; return n > 10 ? 10 : n; }
-static void genLevel(int level, int variant) {
+FAST static void genLevel(int level, int variant) {
   N = sizeFor(level);
   double nn = N * N;
   double r22 = nn * 0.22; int minLen = 2 * N - 1, rr = (int)(r22 + 0.5); if (rr > minLen) minLen = rr;   // Math.round
@@ -263,7 +267,9 @@ static void genLevel(int level, int variant) {
   double freshMin = N <= 4 ? 0.01 : N <= 6 ? 0.25 : 0.35;
   double crossFill = N <= 4 ? 0 : N <= 6 ? 0.05 : 0.1;
   double crossPath = N <= 4 ? 0 : 0.08;
-  for (int attempt = 0; attempt < 400; attempt++) {
+  // En 3x3 nunca caben dos caminos compatibles: los intentos 0..299 siempre se descartan,
+  // así que se empieza directamente en el 300 (mismo resultado que el juego del móvil).
+  for (int attempt = N == 3 ? 300 : 0; attempt < 400; attempt++) {
     rs = (u32)(level * 7919 + variant * 3301 + attempt * 104729 + 17);
     memset(types, 255, sizeof types); memset(usedC, 0, sizeof usedC); usedN = 0; nPaths = 0;
     for (int p = 0; p < 3; p++) {
